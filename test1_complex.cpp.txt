@@ -1,0 +1,18 @@
+// test1_complex.cpp
+#include <iostream>
+#include <string>
+#include "student1_complex.h"
+using namespace std;
+
+void check(const string& name, const string& got, const string& expected) {
+    cout << name << ": " << got << (got == expected ? "  PASS" : "  FAIL") << endl;
+}
+
+int main() {
+    Complex x(1, 2), y(3, -1);
+    check("add", x.add(y).toString(), "4+i");
+    check("sub", x.sub(y).toString(), "-2+3i");
+    check("mul", x.mul(y).toString(), "5+5i");
+    check("div", x.div(y).toString(), "0.1+0.7i");
+    return 0;
+}
