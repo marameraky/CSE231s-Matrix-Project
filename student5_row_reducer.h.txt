@@ -1,0 +1,72 @@
+// Student 5 - class RowReducer (row operations and determinant)
+#pragma once
+#include <cfloat>
+#include <vector>
+#include "student3_matrix.h"
+
+class RowReducer {
+public:
+    static void swapRows(Matrix& m, int i, int j) {
+        for (int c = 0; c < m.getCols(); c++) {
+            Complex t = m.get(i, c);
+            m.set(i, c, m.get(j, c));
+            m.set(j, c, t);
+        }
+    }
+
+    // largest magnitude in each row, used to decide if a pivot is "zero"
+    static std::vector<float> rowSizes(const Matrix& m) {
+        std::vector<float> s(m.getRows(), 0.0f);
+        for (int r = 0; r < m.getRows(); r++)
+            for (int c = 0; c < m.getCols(); c++)
+                if (m.get(r, c).magnitude() > s[r]) s[r] = m.get(r, c).magnitude();
+        return s;
+    }
+
+    // choose the row (from col downwards) with the biggest value in this column
+    // returns -1 if the whole column is (almost) zero
+    static int findPivot(const Matrix& m, int col, const std::vector<float>& size) {
+        int best = -1;
+        float bestValue = 0.0f;
+        for (int r = col; r < m.getRows(); r++) {
+            float v = m.get(r, col).magnitude();
+            // values this small are only rounding errors of float
+            if (v > m.getRows() * FLT_EPSILON * size[r] && v > bestValue) {
+                best = r;
+                bestValue = v;
+            }
+        }
+        return best;
+    }
+
+    // row[target] = row[target] - factor * row[source]
+    static void subtractRow(Matrix& m, int target, int source, Complex factor, float& size) {
+        for (int c = 0; c < m.getCols(); c++) {
+            Complex part = factor * m.get(source, c);
+            if (part.magnitude() > size) size = part.magnitude();
+            m.set(target, c, m.get(target, c) - part);
+        }
+    }
+
+    // make the matrix upper triangular, det = product of the diagonal
+    static bool determinant(const Matrix& a, Complex& det) {
+        if (!a.isSquare()) return false;
+        Matrix m = a;
+        int n = m.getRows();
+        std::vector<float> size = rowSizes(m);
+        det = Complex(1, 0);
+        for (int col = 0; col < n; col++) {
+            int p = findPivot(m, col, size);
+            if (p == -1) { det = Complex(0, 0); return true; }
+            if (p != col) {
+                swapRows(m, p, col);
+                float t = size[p]; size[p] = size[col]; size[col] = t;
+                det = det * Complex(-1, 0);       // every swap changes the sign
+            }
+            det = det * m.get(col, col);
+            for (int r = col + 1; r < n; r++)
+                subtractRow(m, r, col, m.get(r, col) / m.get(col, col), size[r]);
+        }
+        return true;
+    }
+};

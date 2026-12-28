@@ -1,0 +1,129 @@
+// inverse and divide  
+#pragma once
+#include <vector>
+#include "student3_matrix.h"
+#include "student4_arithmetic.h"
+#include "student5_row_reducer.h"
+// Eman Mohamed 2500097 - inverse and divide
+class InverseSolver {
+private:
+    MatrixArithmetic math;
+    RowReducer reducer;
+public:
+    // Gauss-Jordan: change m to identity, inv becomes the inverse
+    bool inverseMatrix(Matrix m, Matrix& inv) {
+        if (m.getRows() != m.getCols())
+            return false;
+        int n = m.getRows();
+
+        inv = Matrix(n, n);                 // start with identity
+        for (int i = 0; i < n; i++)
+            inv.set(i, i, Complex(1, 0));
+
+        vector<float> sizes = reducer.findRowSizes(m);
+
+        for (int col = 0; col < n; col++) {
+            int p = reducer.findPivot(m, col, sizes);
+            if (p == -1)
+                return false;               // no inverse
+
+            reducer.swapRows(m, p, col);
+            reducer.swapRows(inv, p, col);
+            float temp = sizes[p];
+            sizes[p] = sizes[col];
+            sizes[col] = temp;
+
+            // make the pivot equal 1
+            Complex pivot = m.get(col, col);
+            for (int c = 0; c < n; c++) {
+                m.set(col, c, m.get(col, c).div(pivot));
+                inv.set(col, c, inv.get(col, c).div(pivot));
+            }
+
+            // make zeros above and below the pivot
+            for (int r = 0; r < n; r++) {
+                if (r != col) {
+                    Complex factor = m.get(r, col);
+                    reducer.subtractRow(m, r, col, factor);
+                    reducer.subtractRow(inv, r, col, factor);
+                }
+            }
+        }
+        return true;
+    }
+
+    // A / B = A * inverse of B
+    bool divideMatrices(Matrix a, Matrix b, Matrix& result) {
+        Matrix inv;
+        if (!inverseMatrix(b, inv))
+            return false;
+        return math.multiplyMatrices(a, inv, result);
+    }
+};
+// main() - Eman Mohamed 2500097
+
+int error() {
+    cout << "ERROR" << endl;
+    return 0;
+}
+
+int main() {
+    MatrixReader reader;
+    MatrixArithmetic math;
+    RowReducer reducer;
+    InverseSolver solver;
+    string line;
+    Matrix a, b, result;
+    char op;
+    ValueParser parser;
+
+    getline(cin, line);
+    if (!reader.parseMatrix(line, a))
+        return error();
+
+    getline(cin, line);
+    if (!parser.parseOperator(line, op))
+        return error();
+
+    if (op == 'D') {
+        Complex det;
+        if (!reducer.determinant(a, det) || !det.isValid())
+            return error();
+        cout << det.toString() << endl;
+        return 0;
+    }
+
+    bool ok = true;
+
+    if (op == 'T') {
+        result = math.transposeMatrix(a);
+    }
+    else if (op == 'I') {
+        ok = solver.inverseMatrix(a, result);
+    }
+    else if (op == '^') {
+        int p;
+        getline(cin, line);
+        if (!parser.parsePower(line, p))
+            return error();
+        ok = math.powerMatrix(a, p, result);
+    }
+    else {
+        getline(cin, line);
+        if (!reader.parseMatrix(line, b))
+            return error();
+        if (op == '+')
+            ok = math.addMatrices(a, b, result);
+        if (op == '-')
+            ok = math.subtractMatrices(a, b, result);
+        if (op == '*')
+            ok = math.multiplyMatrices(a, b, result);
+        if (op == '/')
+            ok = solver.divideMatrices(a, b, result);
+    }
+
+    if (!ok || !result.isValid())
+        return error();
+    cout << result.toString() << endl;
+    return 0;
+}

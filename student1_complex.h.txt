@@ -1,0 +1,77 @@
+// CPMPLEX PART.cpp : This file contains the 'main' function. Program execution begins and ends there.
+//
+// [1] 2500695 hana mohamed [complex]
+#pragma once
+#include <cmath>
+#include <string>
+#include <sstream>
+#include <iomanip>
+using namespace std;
+
+// 4 decimal places, then remove extra zeros if i have 4.2000 it makes it 4.2 or 4.0000 it makes it 4 without the point 
+string formatNumber(float x) {
+    stringstream ss;
+    ss << fixed << setprecision(4) << x;
+    string s = ss.str();
+    while (s[s.size() - 1] == '0')
+        s = s.substr(0, s.size() - 1);
+    if (s[s.size() - 1] == '.')
+        s = s.substr(0, s.size() - 1);
+    if (s == "-0")
+        s = "0";
+    return s;
+}
+
+class Complex {
+private:
+    float re;
+    float im;
+public:
+    Complex(float r = 0, float i = 0) {
+        re = r;
+        im = i;
+    }
+    // THE 4 OPERATIONS FOR COMPLEX
+    Complex add(Complex o) { return Complex(re + o.re, im + o.im); }
+    Complex sub(Complex o) { return Complex(re - o.re, im - o.im); }
+
+    Complex mul(Complex o) {
+        float r = re * o.re - im * o.im;
+        float i = re * o.im + im * o.re;
+        return Complex(r, i);
+    }
+
+    Complex div(Complex o) {
+        double a = re, b = im, c = o.re, d = o.im;
+        double bottom = c * c + d * d;
+        float r = (a * c + b * d) / bottom;
+        float i = (b * c - a * d) / bottom;
+        return Complex(r, i);
+    }
+
+    // magnitude of the number
+    float size() {
+        double a = re, b = im;
+        return sqrt(a * a + b * b);
+    }
+    // check that the values are finite if not the code won't run 
+    bool isValid() { return isfinite(re) && isfinite(im); }
+    
+    // prints the output in the form a + bi or a only bi only and so on 
+    string toString() {
+        string a = formatNumber(re);
+        string b = formatNumber(im);
+        if (b == "0")
+            return a;
+        string part = b + "i";
+        if (b == "1")
+            part = "i";
+        if (b == "-1")
+            part = "-i";
+        if (a == "0")
+            return part;
+        if (part[0] == '-')
+            return a + part;
+        return a + "+" + part;
+    }
+};
